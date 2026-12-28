@@ -22,6 +22,7 @@ namespace Hone.Sandbox.Tests
     public class FocusScopeTests
     {
         const string PanelSettingsPath = "Assets/Hone/Sandbox/PanelSettings.asset";
+        const string WorldSpacePanelSettingsPath = "Assets/Hone/Sandbox/WorldSpacePanelSettings.asset";
         const string UxmlPath = "Assets/Hone/Sandbox/Sandbox.uxml";
         const int MaxWaitFrames = 60;
 
@@ -51,10 +52,16 @@ namespace Hone.Sandbox.Tests
         }
 
         // PanelRenderer を 1 つ作り、UI が読み込まれたら root を返す。
-        // PanelSettings の複製ごとに別の panel になる。同じ asset を共有すると panel とそのフォーカスの状態がテスト間で残る
-        IEnumerator CreatePanel(Action<VisualElement> onReady)
+        // PanelSettings の複製ごとに別の panel になる。同じ asset を共有すると panel とそのフォーカスの状態がテスト間で残る。
+        // World Space は WorldSpacePanelSettings.asset（worldSpaceSizeMode = Fixed の 1920×1080）。
+        // asset の Render Mode が worldSpace と食い違っていたら落とす（World Space のテストが Screen Space の panel で黙って通らないように）
+        IEnumerator CreatePanel(Action<VisualElement> onReady, bool worldSpace = false)
         {
-            var panelSettings = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath));
+            var path = worldSpace ? WorldSpacePanelSettingsPath : PanelSettingsPath;
+            var source = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            Assert.IsNotNull(source, $"{path} was not found");
+            Assert.AreEqual(worldSpace ? PanelRenderMode.WorldSpace : PanelRenderMode.ScreenSpaceOverlay, source.renderMode, $"{path} has an unexpected render mode");
+            var panelSettings = Object.Instantiate(source);
             m_Created.Add(panelSettings);
             var go = new GameObject("FocusScopeTests");
             m_Created.Add(go);
@@ -62,6 +69,11 @@ namespace Hone.Sandbox.Tests
             var panelRenderer = go.AddComponent<PanelRenderer>();
             panelRenderer.panelSettings = panelSettings;
             panelRenderer.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UxmlPath);
+            if (worldSpace)
+            {
+                panelRenderer.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
+                panelRenderer.worldSpaceSize = new Vector2(1920, 1080);
+            }
             VisualElement root = null;
             panelRenderer.RegisterUIReloadCallback((renderer, element, version) => root = element);
             go.SetActive(true);
@@ -90,10 +102,10 @@ namespace Hone.Sandbox.Tests
         }
 
         // autoFocus の既定は false にする。true だと attach の時点でフォーカスが動き、Activate() を検証するテストが Activate() 無しでも通ってしまう
-        IEnumerator BuildFixture(Action<Fixture> onReady, bool trap = true, bool autoFocus = false)
+        IEnumerator BuildFixture(Action<Fixture> onReady, bool trap = true, bool autoFocus = false, bool worldSpace = false)
         {
             var f = new Fixture();
-            yield return CreatePanel(r => f.Root = r);
+            yield return CreatePanel(r => f.Root = r, worldSpace);
             f.OutTop = new Button { name = "out-top", text = "out-top" };
             f.Scope = new FocusScope { name = "scope", trap = trap, autoFocus = autoFocus };
             f.In1 = new Button { name = "in-1", text = "in-1" };
@@ -250,6 +262,85 @@ namespace Hone.Sandbox.Tests
             SendMove(f.In3, NavigationMoveEvent.Direction.Right);
             yield return null;
             Assert.AreSame(f.In3, f.Focused, "Right from the last element must not leave the scope");
+        }
+
+        // World Space の panel では worldBound が world 単位（100 px = 1）で y が上向き。
+        // 中心の間隔が 100 px より小さい縦の並びで、Down / Up が下と上の要素へ移る
+        [UnityTest]
+        public IEnumerator Trap_WorldSpace_UpAndDown()
+        {
+            Fixture f = null;
+            yield return BuildFixture(x => f = x, worldSpace: true);
+            AssertCenterSpacing(f, spacing => spacing < 100f);
+
+            yield return MoveThrough(f, NavigationMoveEvent.Direction.Down, NavigationMoveEvent.Direction.Up);
+        }
+
+        // 中心の間隔が 100 px より広くても、上下が逆にならない
+        [UnityTest]
+        public IEnumerator Trap_WorldSpace_WideSpacing_UpAndDown()
+        {
+            Fixture f = null;
+            yield return BuildFixture(x => f = x, worldSpace: true);
+            foreach (var button in new[] { f.In1, f.In2, f.In3 })
+                button.style.height = 150;
+            var frames = 0;
+            while (frames < MaxWaitFrames && f.In3.layout.height < 150)
+            {
+                frames++;
+                yield return null;
+            }
+            AssertCenterSpacing(f, spacing => spacing > 100f);
+
+            yield return MoveThrough(f, NavigationMoveEvent.Direction.Down, NavigationMoveEvent.Direction.Up);
+        }
+
+        // 中心の間隔が 100 px より小さい横の並びで、Right / Left が右と左の要素へ移る
+        [UnityTest]
+        public IEnumerator Trap_WorldSpace_LeftAndRight()
+        {
+            Fixture f = null;
+            yield return BuildFixture(x => f = x, worldSpace: true);
+            f.Scope.style.flexDirection = FlexDirection.Row;
+            foreach (var button in new[] { f.In1, f.In2, f.In3 })
+                button.style.width = 60;
+            var frames = 0;
+            while (frames < MaxWaitFrames && !(f.In1.layout.xMax <= f.In2.layout.xMin && f.In2.layout.xMax <= f.In3.layout.xMin))
+            {
+                frames++;
+                yield return null;
+            }
+            Assert.Less(frames, MaxWaitFrames, "the scope was not laid out as a row");
+            AssertCenterSpacing(f, spacing => spacing < 100f);
+
+            yield return MoveThrough(f, NavigationMoveEvent.Direction.Right, NavigationMoveEvent.Direction.Left);
+        }
+
+        // 隣り合う Button の中心の間隔（layout の px）が前提どおりであること
+        static void AssertCenterSpacing(Fixture f, Func<float, bool> expected)
+        {
+            foreach (var (a, b) in new[] { (f.In1, f.In2), (f.In2, f.In3) })
+            {
+                var spacing = Vector2.Distance(a.layout.center, b.layout.center);
+                Assert.IsTrue(expected(spacing), $"unexpected center spacing between {a.name} and {b.name}: {spacing}px");
+            }
+        }
+
+        // in-1 → in-2 → in-3 と forward で進み、backward で in-1 まで戻る
+        static IEnumerator MoveThrough(Fixture f, NavigationMoveEvent.Direction forward, NavigationMoveEvent.Direction backward)
+        {
+            // 中央から backward で 1 つ目へ。逆向きに判定していると 3 つ目へ移る
+            yield return FocusAndWait(f, f.In2);
+            SendMove(f.In2, backward);
+            yield return null;
+            Assert.AreSame(f.In1, f.Focused, $"{backward} from in-2");
+
+            foreach (var (from, direction, to) in new[] { (f.In1, forward, f.In2), (f.In2, forward, f.In3), (f.In3, backward, f.In2) })
+            {
+                SendMove(from, direction);
+                yield return null;
+                Assert.AreSame(to, f.Focused, $"{direction} from {from.name}");
+            }
         }
 
         // Next / Previous は DFS 順で前後に動き、端では折り返さない
