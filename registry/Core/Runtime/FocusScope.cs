@@ -125,7 +125,7 @@ namespace Hone.Core
         }
 
         // 進行方向と直交する軸で矩形が重なり、中心が進行方向へずれている候補のうち、中心間の距離が最も近いもの。既定ナビの近似。
-        // 矩形は worldBound を scope の local 座標に直して比べる。World Space の panel の worldBound は y が上向きで、単位も px ではないため
+        // 矩形は worldBound を scope の local 座標に直して比べる。World Space の panel の worldBound は y が上向きで（Unity 6000.7.0f1 で実測）、単位も px ではないため
         VisualElement FindInDirection(VisualElement from, List<VisualElement> candidates, NavigationMoveEvent.Direction direction)
         {
             var fromBound = this.WorldToLocal(from.worldBound);

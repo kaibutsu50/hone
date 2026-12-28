@@ -86,7 +86,7 @@ Assets/Hone/
                       Texture2D として import する（.meta の svgType: 2）。理由は「既知の事項」の SVG の項。ModelRooms のテキストアドベンチャー風が使う
     Tests/EditMode/   EditMode テスト。HoneSyncTests（`Assets/HoneSyncTestsTmp/` に manifest と PanelSettings を作って `HoneSync.Run` を呼び、終わったら消す）
     Tests/PlayMode/   PlayMode テスト。BackStackTests、FocusScopeTests、DialogTests、MessageWindowTests（ページの無い状態の 1 件を除く）、ButtonTests の 1 件（NavigationSubmitEvent）は PanelRenderer を GameObject で作って panel を得る（`UNITY_EDITOR` のときだけコンパイルされる。Editor で実行する）。
-                      DialogTests の `_WorldSpace` が付く 2 件（初期フォーカスと overlay の PointerDown）だけは、World Space の panel（`CreateWorldSpacePanel`）でも回す。`SendEvent` で送るので入力経路は通らない
+                      DialogTests の `_WorldSpace` が付く 2 件（初期フォーカスと overlay の PointerDown）、FocusScopeTests の `Trap_WorldSpace_*`、TabsTests の `worldSpace` 引数を持つテストは、World Space の panel で回す。`SendEvent` で送るので入力経路は通らない
                       ModelRoomsTests は、ModelRooms.unity を additive で読み込んで ModelRoomsController が組んだ 3 列を操作する（Screen Space のみ）
                       GalleryTests は、Gallery.unity を additive で読み込み、PanelRendererWorldSpace を無効にして、Screen Space の GalleryController が組んだメニューと言語の Cycle を操作する
 ```
