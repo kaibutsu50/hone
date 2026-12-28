@@ -100,16 +100,16 @@ Gallery の Screen Space の手順（`sandbox/README.md` の「Gallery」の撮�
 3 列とも Dialog が開いた状態で撮る。各列のメッセージを最後まで送ってから撮る。送りは eval から各列の `MessageWindow.Advance()` を呼んでよい。ルームは `ModelRoomsController.SelectRoom(className)` で切り替える（Cycle の代わりに、eval から切り替えて撮るための入口）。
 
 ```bash
-unity command open_scene --path Assets/Hone/Sandbox/ModelRooms/ModelRooms.unity --project-path <sandbox の絶対パス>
-unity command editor_play --project-path <sandbox の絶対パス>
+unity command scene open --path Assets/Hone/Sandbox/ModelRooms/ModelRooms.unity --project-path <sandbox の絶対パス>
+unity command editor.playmode start --project-path <sandbox の絶対パス>
 # ルームを選ぶときだけ。ルームの無い基盤だけを撮るときは飛ばす
-unity command eval_file --file <select-room.cs の絶対パス> --project-path <sandbox の絶対パス>
-unity command eval_file --file <advance.cs の絶対パス> --project-path <sandbox の絶対パス>
-MSYS_NO_PATHCONV=1 unity command capture_game_view --source screen --width 1920 --height 1080 --format json --project-path <sandbox の絶対パス> > <json の絶対パス>
-unity command editor_stop --project-path <sandbox の絶対パス>
+unity command script eval --file <select-room.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command script eval --file <advance.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command capture game_view --width 1920 --height 1080 --output-path <sandbox の絶対パス>/Screenshots/modelrooms.png --project-path <sandbox の絶対パス>
+unity command editor.playmode stop --project-path <sandbox の絶対パス>
 ```
 
-`capture_game_view` の base64 を書き出す手順と注意点（`--save_path` を渡さない、`screenshot --view game` を使わない）は Gallery の撮影手順と同じ。
+`capture game_view` の注意点（`--output-path` には `Assets/` の外を渡す）は Gallery の撮影手順と同じ。
 
 ルームの切り替え（`select-room.cs`。`"room-classic-jrpg"` を登録した `className` に替える）:
 
@@ -141,8 +141,7 @@ foreach (var c in controllers)
 return controllers.Length;
 ```
 
-- Editor のウィンドウが背面にあると、Play のフレームが進まず、文字送りや点滅が止まったまま、送った後の画面も描き直されない（6000.7.0b2）。
-  Play に入った後、eval から `UnityEngine.Application.runInBackground = true;` を実行してから撮る（実行中だけ効き、プロジェクト設定は変わらない）
+- `editor.playmode start` は Play の間だけ Run In Background を有効にするので、Editor のウィンドウが背面にあってもフレームは進む（`com.unity.pipeline` 1.0.1）
 - フォーカスで変わる見た目（カーソルなど）は、panel のフォーカスが 1 つなので、写したい列の Button に eval から `Focus()` を当ててから、列ごとに撮る
 - 回数はページ数の 2 倍。文字送りの速さ（`charactersPerSecond`）が 0 より大きいルームでは、ページごとに `Advance()` の 1 回目が文字送りの完了に使われるため。`completed` の後の `Advance()` は何もしないので、即時表示のルームで余っても害はない
 - eval の本文は `using` を書けず、`Query` などの拡張メソッドは `UQueryExtensions` を通して呼ぶ（`c.columns.Query<...>()` と書くとコンパイルに失敗する。6000.7.0b2）
