@@ -1,8 +1,9 @@
 /* focus ring。USS には outline も box-shadow も無いので、要素自身の border で描く。
  * フォーカスで border-width が変わるので、幅や高さを固定していない要素は border の差分だけ大きさが変わる（測っていない）。
  * --hone-ring-offset は、この方式では表現できないので参照しない。
+ * クラスを 2 回書いているのは詳細度を上げるため。1 回だと、部品が子の枠の色を上書きする規則（ToggleGroup.uss の .hone-toggle-group .hone-button など）と同じ詳細度になり、後に読まれるそちらが勝って ring が見えなくなる。
  * 確認したのは Button に Focus() しただけの状態。Button 以外のコントロールと、hover / active / disabled と重なった状態は未検証。 */
-.hone-focusable:focus {
+.hone-focusable.hone-focusable:focus {
     border-color: var(--hone-color-ring);
     border-width: var(--hone-ring-width);
 }

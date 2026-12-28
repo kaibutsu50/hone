@@ -21,12 +21,12 @@
 .hone-list-detail-screen__body {
     flex-direction: row;
     flex-grow: 1;
+    gap: var(--hone-space-4);
 }
 
 .hone-list-detail-screen__list {
     flex-direction: column;
     width: 40%;
-    margin-right: var(--hone-space-4);
 }
 
 .hone-list-detail-screen__list-area {

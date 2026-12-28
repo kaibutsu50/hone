@@ -51,11 +51,8 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: var(--hone-space-2);
     margin-top: var(--hone-space-4);
-}
-
-.hone-dialog__footer > * {
-    margin-left: var(--hone-space-2);
 }
 
 /* opt-in。backdrop-filter は URP のみ、Screen Space のみで、World Space では効かない。既定の見た目には使わない。

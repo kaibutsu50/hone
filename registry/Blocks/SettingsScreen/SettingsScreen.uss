@@ -21,6 +21,7 @@
 .hone-settings-screen__row {
     flex-direction: row;
     align-items: center;
+    gap: var(--hone-space-4);
     padding: var(--hone-space-4) 0;
     border-top-width: var(--hone-border-width);
     border-color: var(--hone-color-border);
@@ -30,7 +31,6 @@
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
-    margin-right: var(--hone-space-4);
 }
 
 .hone-settings-screen__heading {

@@ -7,8 +7,8 @@ Hone の検証用 Unity プロジェクト。コンポーネントの動作確�
 
 | 項目 | 値 |
 |---|---|
-| Unity | 6000.7.0b5 (5747dc44953f) |
-| 基準 | Unity 6.7 LTS が出るまでは 6000.7 系の最新 alpha / beta を使う |
+| Unity | 6000.7.0f1 (ea2b73bb28cf) |
+| 基準 | Unity 6.7 LTS |
 
 `ProjectSettings/ProjectVersion.txt` が正。
 
@@ -98,15 +98,15 @@ Assets/Hone/
 
 - Input System: 6.7 では core package（`com.unity.inputsystem` 6.7.0）
 - Test Framework 1.9.0、UI Test Framework 6.7.0（`com.unity.ui.test-framework`）。どちらも Editor 同梱
-- `com.unity.pipeline` 0.7.0-exp.1: `unity command` で Editor を操作するため。**0.8.0-exp.1 にしない。**
-  0.8 は `[CliCommand]` を別アセンブリへ移しており、6000.7.0b2 同梱の URP Core（旧配置を前提）がコンパイルエラーになる
+- `com.unity.pipeline` 1.0.1: `unity command` で Editor を操作するため。sandbox を 6000.7.0f1 で開くと、Editor が 0.7.0-exp.1 からこの版に上げた。
+  1.0 でコマンド名が変わった（`eval_file` は `script eval`、`editor_play` は `editor.playmode start` など）。このファイルの手順は新しい名前で書いてある。古い名前は `No command named '…' is available` になる
 
 ## EditMode テストの実行
 
 Editor を閉じた状態で、プロジェクトは絶対パスで渡す（`sandbox` だけだと、同じ名前のディレクトリを持つ他の worktree と曖昧になる）:
 
 ```bash
-unity test <sandbox の絶対パス> --mode EditMode --editor-version 6000.7.0b5 --output <結果の xml の絶対パス>
+unity test <sandbox の絶対パス> --mode EditMode --editor-version 6000.7.0f1 --output <結果の xml の絶対パス>
 ```
 
 ## PlayMode テストの実行
@@ -114,32 +114,33 @@ unity test <sandbox の絶対パス> --mode EditMode --editor-version 6000.7.0b5
 Editor を閉じた状態（batchmode で別プロセスが走る）:
 
 ```bash
-unity test sandbox --mode PlayMode --editor-version 6000.7.0b5 --filter "Hone.Sandbox.Tests.SandboxSmokeTests" --output sandbox/test-results.xml
+unity test sandbox --mode PlayMode --editor-version 6000.7.0f1 --filter "Hone.Sandbox.Tests.SandboxSmokeTests" --output sandbox/test-results.xml
 ```
 
 `sandbox/` で Editor を開いている状態（`unity command` で同じ Editor に投げる）:
 
 ```bash
-unity command run_tests --mode playmode --filter Hone.Sandbox.Tests.SandboxSmokeTests --filter_type testName
+unity command test run --mode playmode --filter Hone.Sandbox.Tests.SandboxSmokeTests --filter-type TestName --async-tests true
+unity command test status
 ```
 
 どちらも `SandboxSmokeTests.TestRunnerIsAlive`（`Assert.Pass()` 1 件）が通れば基盤は動いている。
 
-`run_tests` が `0/0 passed` を返してテストが走らないときは、`--async_tests true` を付けて実行し、`unity command test_status` が `running` でなくなるまで待って結果を読む（6000.7.0b2、この形でテストが走った）。
+`playmode` と `all` は `--async-tests true` が要る。`test run` は結果を待たずに返るので、`test status` が `running` でなくなるまで待って結果を読む。
 
-`--mode` の値は 2 系統で綴りが違う。`unity test` は `PlayMode` / `EditMode`、`unity command run_tests` は `playmode` / `editor` / `all`（既定 all）。
-`--filter` も、`run_tests` は大文字小文字を区別しない部分一致。
+`--mode` の値は 2 系統で綴りが違う。`unity test` は `PlayMode` / `EditMode`、`unity command test run` は `playmode` / `editor` / `all`（既定 editor）。
+`--filter` も、`test run` は大文字小文字を区別しない部分一致。
 
 ## Editor の開き方
 
 1. 先に batchmode でコンパイルが通ることを確かめる。コンパイルエラーがあると GUI の Editor は Safe Mode のダイアログで止まる。
 
    ```bash
-   "C:/Program Files/Unity/Hub/Editor/6000.7.0b5/Editor/Unity.exe" -batchmode -nographics -quit -projectPath <sandbox の絶対パス> -logFile <ログの絶対パス>
+   "C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe" -batchmode -nographics -quit -projectPath <sandbox の絶対パス> -logFile <ログの絶対パス>
    ```
 
    終了コードが 0 で、ログに `error CS` が無いこと。Unity.exe のパスは Hub 既定のインストール先の例。
-2. `unity open <sandbox の絶対パス> --editor-version 6000.7.0b5 --args "-automated"`。
+2. `unity open <sandbox の絶対パス> --editor-version 6000.7.0f1 --args "-automated"`。
    `-automated` が無いと、初回に URP のマテリアル更新ダイアログが出て、人が閉じるまで `unity command` が 503 を返す。
 
 ## Gallery（多言語スクリーンショット）
@@ -158,7 +159,7 @@ unity command run_tests --mode playmode --filter Hone.Sandbox.Tests.SandboxSmoke
 Dialog と MessageWindow は親の幅に従う部品なので、`Gallery.uss` はセル（`.gallery-dialog`、`.gallery-message-window`）の基準の幅を px で持ち、行の残りまで伸ばしている（`flex-basis: 0` や割合の幅から伸ばすと 1 文字ずつ折り返す）。
 Screen Space の panel は `Sandbox/PanelSettings.asset` の Constant Physical Size（Reference DPI 106）で、倍率は `Screen.dpi` ÷ 106 になる。Game view の `Screen.dpi` は 106 なので倍率は 1 で、論理サイズは Game view の描画解像度そのままになる（6000.7.0b5）。撮影手順で描画解像度を 1200×675 に固定するので、論理サイズは 1200×675 になる。
 その Screen Space で `Japanese` を選ぶと、MessageWindow と Dialog は中身の高さが表示領域を超え、ja の行の下端が 1 画面からはみ出す（メニューとカードの構成で、ScrollView の表示領域の高さ約 580 に対し、中身の高さは MessageWindow が 704（選択肢の窓を含む）、Dialog が 719。ほかの言語は確かめていない。6000.7.0b4）。下までスクロールして 2 枚撮る。
-収まらないときに下まで見るには、`ScrollView`（name `gallery`）の `scrollOffset` を `unity command eval_file` で書き換えながら、`capture_game_view` で複数枚撮る。収めるためにセルの幅（`.gallery-dialog` など）は変えない。
+収まらないときに下まで見るには、`ScrollView`（name `gallery`）の `scrollOffset` を `unity command script eval` で書き換えながら、`capture game_view` で複数枚撮る。収めるためにセルの幅（`.gallery-dialog` など）は変えない。
 コンポーネントは、メニューの代わりに `GalleryController.SelectComponent` で切り替えて撮る（下の「コンポーネントの切り替え」）。言語も、Cycle の代わりに `GalleryController.SelectScript` で切り替えて撮る（eval から panel の要素に届く公開 API が無いため。下の「言語の切り替え」）。
 `GalleryController.preview`（カードの中の `ScrollView`、name `gallery`）は、テストと eval から panel の要素に届く入口。UI の読み込みが最後まで済むと入り、それまでは null（`ModelRoomsController.columns` と同じ形）。`preview.panel.visualTree` からメニューや Cycle も引ける。
 `GalleryFocus` が当てるのは、UI の読み込み後と `RefocusLater` を呼んだときだけで、当てる先はカードの中（`ScrollView` の中）の最初の `.hone-focusable`。メニューの `Hone.Button` と言語の Cycle も `.hone-focusable` を持つので、範囲をカードの中に絞っている。Play Mode で撮れば、読み込み時の選択（`Hone.Button`）の ring が写る。
@@ -173,31 +174,30 @@ Hone のコンポーネントを載せるときは、`Register` を **sandbox �
 撮影手順（Editor は「Editor の開き方」で開いておく）:
 
 ```bash
-unity command open_scene --path Assets/Hone/Sandbox/Gallery/Gallery.unity --project-path <sandbox の絶対パス>
-unity command set_active --target '{"hierarchyPath":"PanelRendererWorldSpace"}' --active false --project-path <sandbox の絶対パス>
+unity command scene open --path Assets/Hone/Sandbox/Gallery/Gallery.unity --project-path <sandbox の絶対パス>
+unity command gameobject set_active --target '{"hierarchyPath":"PanelRendererWorldSpace"}' --active false --project-path <sandbox の絶対パス>
 # Game view の描画解像度を 1200×675 に固定する（下の set-resolution.cs）
-unity command eval_file --file <set-resolution.cs の絶対パス> --project-path <sandbox の絶対パス>
-unity command editor_play --project-path <sandbox の絶対パス>
+unity command script eval --file <set-resolution.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command editor.playmode start --project-path <sandbox の絶対パス>
 # 先頭（Hone.Button）だけ撮るときは、この 1 行を飛ばす。手順は下の「コンポーネントの切り替え」
-unity command eval_file --file <select-component.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command script eval --file <select-component.cs の絶対パス> --project-path <sandbox の絶対パス>
 # 既定（Japanese）だけ撮るときは、この 1 行を飛ばす。手順は下の「言語の切り替え」
-unity command eval_file --file <select-script.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command script eval --file <select-script.cs の絶対パス> --project-path <sandbox の絶対パス>
 # 切り替えてから、RefocusLater の当て直しが終わるまで（DelayMilliseconds の 2 倍）待ってから撮る
-MSYS_NO_PATHCONV=1 unity command capture_game_view --source screen --width 1920 --height 1080 --format json --project-path <sandbox の絶対パス> > <json の絶対パス>
-python -c "import json,base64; t=open(r'<json の絶対パス>',encoding='utf-8').read(); d=json.loads(t[t.index('{'):]); open(r'<sandbox の絶対パス>/Screenshots/gallery.png','wb').write(base64.b64decode(d['data']['result']['base64']))"
-unity command editor_stop --project-path <sandbox の絶対パス>
+unity command capture game_view --width 1920 --height 1080 --output-path <sandbox の絶対パス>/Screenshots/gallery.png --project-path <sandbox の絶対パス>
+unity command editor.playmode stop --project-path <sandbox の絶対パス>
 gh attach --key <ブランチ名> <sandbox の絶対パス>/Screenshots/gallery.png
 ```
 
-- 先に Game view の描画解像度を固定する。新しく開いた Editor の Game view はウィンドウの大きさで描画し（6000.7.0b5 では縦長の 802×1372 だった）、そのまま `--width 1920 --height 1080` で撮ると縦につぶれた画像になる（`--width` `--height` は拡大・縮小するだけ。「既知の事項」の `capture_game_view` の項目）。`set-resolution.cs` は次の 1 行で、Screen Space は 1200×675、World Space は 1920×1080 を渡す:
+- 先に Game view の描画解像度を固定する。新しく開いた Editor の Game view はウィンドウの大きさで描画し（6000.7.0b5 では縦長の 802×1372 だった）、そのまま `--width 1920 --height 1080` で撮ると縦につぶれた画像になる（`--width` `--height` は拡大・縮小するだけ。「既知の事項」の `capture game_view` の項目）。`set-resolution.cs` は次の 1 行で、Screen Space は 1200×675、World Space は 1920×1080 を渡す:
 
   ```csharp
   UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1200, 675, "Gallery 1200x675");
   ```
 
-- `screenshot --view game` は使わない。カメラ経由の撮影なので `PanelRenderer`（Screen Space）の UI が写らず、空と地面だけの画像が success で返る（6000.7.0b2）。
-- `capture_game_view` は `--save_path` を渡さない。渡すと `Assets/` 配下（`sandbox/Assets/Screenshots/`）に保存され、Texture として import されて `.meta` も増える。返ってきた base64 を自分で書き出す。
-- `--width` `--height` を省くと Game view のサイズで撮られる。Play Mode に入ってから撮る。
+- `capture game_view` の `--source` は既定の `screen` のまま使う（Game view に写っているものをそのまま撮る。6000.7.0f1 で Screen Space と World Space の両方が写ることを確認）。
+- `--output-path` には `Assets/` の外を渡す（`Assets/` の中に保存すると Texture として import されて `.meta` も増える）。
+- `--width` `--height` を省くと 1280×720 で撮られる。Play Mode に入ってから撮る。
 - `Screenshots/` は gitignore 済み。`gh attach`（`pr-screenshot` スキル）が返す markdown を PR 本文に貼る。
 
 コンポーネントの切り替え（`select-component.cs`。`"Hone.Dialog"` を撮りたい name に替える）:
@@ -241,24 +241,23 @@ return controllers.Length;
 
 `Gallery.unity` の `PanelRenderer`（Screen Space）と `PanelRendererWorldSpace`（World Space）は、同じ `Gallery.uxml`、`GalleryController`、`GalleryFocus` を持つ。
 World Space 側は `WorldSpacePanelSettings.asset`、`worldSpaceSizeMode = Fixed`、size 1920×1080、位置 (0, 1, 0)（Main Camera の (0, 1, -10) の正面。距離 10 で Game view にほぼ全面で写る）。
-両方有効だと重なるので、撮るのは片方だけにする。両方有効のまま Play すると、読み込み時の確認で `Gallery: the first '.hone-focusable' did not get focus` の LogError が出て、World Space 側のフォーカスが当たらない（6000.7.0b4。原因は確かめていない）。もう一方を `unity command set_active` で無効化してから Play Mode に入る（上の Screen Space の手順の `set_active` の行がこれ。`GalleryController` に切り替えのフィールドは足していない）。
-無効化はシーンに保存しない（保存すると `.unity` に残る）。撮り終えたら、Gallery を保存せずに別のシーンを開いて変更を捨てる（`unity command eval_file` で `EditorSceneManager.OpenScene("Assets/Hone/Sandbox/Sandbox.unity", OpenSceneMode.Single)` を呼ぶと、保存ダイアログは出ずに未保存の変更が捨てられた。6000.7.0b2）。
+両方有効だと重なるので、撮るのは片方だけにする。両方有効のまま Play すると、読み込み時の確認で `Gallery: the first '.hone-focusable' did not get focus` の LogError が出て、World Space 側のフォーカスが当たらない（6000.7.0b4。原因は確かめていない）。もう一方を `unity command gameobject set_active` で無効化してから Play Mode に入る（上の Screen Space の手順の `set_active` の行がこれ。`GalleryController` に切り替えのフィールドは足していない）。
+無効化はシーンに保存しない（保存すると `.unity` に残る）。撮り終えたら、Gallery を保存せずに別のシーンを開いて変更を捨てる（`unity command script eval` で `EditorSceneManager.OpenScene("Assets/Hone/Sandbox/Sandbox.unity", OpenSceneMode.Single)` を呼ぶと、保存ダイアログは出ずに未保存の変更が捨てられた。6000.7.0b2）。
 
 ```bash
-unity command open_scene --path Assets/Hone/Sandbox/Gallery/Gallery.unity --project-path <sandbox の絶対パス>
-unity command set_active --target '{"hierarchyPath":"PanelRenderer"}' --active false --project-path <sandbox の絶対パス>
+unity command scene open --path Assets/Hone/Sandbox/Gallery/Gallery.unity --project-path <sandbox の絶対パス>
+unity command gameobject set_active --target '{"hierarchyPath":"PanelRenderer"}' --active false --project-path <sandbox の絶対パス>
 # Game view の描画解像度を 1920×1080 に固定する（set-resolution.cs は上の Screen Space の注記。引数を 1920, 1080 にする）
-unity command eval_file --file <set-resolution.cs の絶対パス> --project-path <sandbox の絶対パス>
-unity command editor_play --project-path <sandbox の絶対パス>
+unity command script eval --file <set-resolution.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command editor.playmode start --project-path <sandbox の絶対パス>
 # 既定（Japanese）だけ撮るときは、この 1 行を飛ばす（select-script.cs は上の「言語の切り替え」）
-unity command eval_file --file <select-script.cs の絶対パス> --project-path <sandbox の絶対パス>
+unity command script eval --file <select-script.cs の絶対パス> --project-path <sandbox の絶対パス>
 # 切り替えてから、RefocusLater の当て直しが終わるまで（DelayMilliseconds の 2 倍）待ってから撮る
-MSYS_NO_PATHCONV=1 unity command screenshot --view game --output <sandbox の絶対パス>/Screenshots/gallery-worldspace.png --width 1920 --height 1080 --project-path <sandbox の絶対パス>
-unity command editor_stop --project-path <sandbox の絶対パス>
+unity command capture game_view --width 1920 --height 1080 --output-path <sandbox の絶対パス>/Screenshots/gallery-worldspace.png --project-path <sandbox の絶対パス>
+unity command editor.playmode stop --project-path <sandbox の絶対パス>
 ```
 
-- World Space は `screenshot --view game` で写る（カメラ経由で描画されるため）。
-- `set_active` の `--target` に `hierarchyPath` で指定した名前は完全一致で、`PanelRenderer` は `PanelRendererWorldSpace` を巻き込まない（6000.7.0b2 で、`PanelRenderer` だけを無効化して World Space 側が写ることを確認）。
+- `gameobject set_active` の `--target` に `hierarchyPath` で指定した名前は完全一致で、`PanelRenderer` は `PanelRendererWorldSpace` を巻き込まない（6000.7.0b2 で、`PanelRenderer` だけを無効化して World Space 側が写ることを確認）。
 - コンポーネントと言語の切り替えは Screen Space と同じ `SelectComponent` と `SelectScript`。World Space の panel は論理サイズが 1920×1080 で、`Japanese` では、列の上に説明があっても Dialog の en と ja の 2 行が 1 画面に収まる（メニューとカードの構成で、ScrollView の表示領域の高さ 950 に対し、Dialog の中身の高さは 719。MessageWindow は 704（選択肢の窓を含む）。ほかの言語は確かめていない。6000.7.0b4）。収まらないときは、Screen Space と同じく `ScrollView`（name `gallery`）の `scrollOffset` を書き換えながら複数枚撮る。
 - 同じ Gallery でも、World Space は論理サイズが 1920×1080 の panel なので、Screen Space と列の幅が違い、省略記号になる位置も違う（6000.7.0b2。原因は調べていない）。
 
@@ -271,15 +270,15 @@ UI の再読み込み（`PanelRenderer.RegisterUIReloadCallback` で登録した
 - Play 中に `PanelRenderer` の GameObject を Disable → Enable すると、Enable の次のフレームに reload callback が 1 回呼ばれ、前回と同じインスタンスの root・`components`（ToggleGroup）・`language`（Cycle）が渡る（Screen Space、6000.7.0b4）。
 - そのため `GalleryController` は、前回の登録を外してから登録し直す。外さないと同じ要素に登録が重なり、1 回の切り替えで `Build` が複数回走る（Disable → Enable を 1 回したあとで 2 回、2 回したあとで 3 回。6000.7.0b4）。メニューの項目も、前回の項目を消してから足し直す（消さないと項目が重複する）。
 - `ModelRoomsController` も同じ構造（ルームの Cycle に `Rebuild` で登録する）で、同じく外してから登録し直す。外さないと、Disable → Enable を 2 回したあとのルームの切り替え 1 回で、3 列の組み直しが 3 回走った（ルームの選択が DropdownField だったときに測った。6000.7.0b4）。
-- `unity command set_active` は Play 中は使えない（`This cannot be used during play mode.`。6000.7.0b4）。再読み込みを試すときは、eval で `GameObject.SetActive(false)` と `SetActive(true)` を別のコマンドで呼ぶ（無効な GameObject は `GameObject.Find` で見つからないので、有効にするほうはシーンのルートから探す）。
+- `unity command gameobject set_active` は Play 中は使えない（`This cannot be used during play mode.`。6000.7.0b4）。再読み込みを試すときは、eval で `GameObject.SetActive(false)` と `SetActive(true)` を別のコマンドで呼ぶ（無効な GameObject は `GameObject.Find` で見つからないので、有効にするほうはシーンのルートから探す）。
 
 ## FontVar の Player 検証
 
-`FontVar.unity` は Build Settings に入れていないので、ビルド時にシーンを指定する。`unity command build` は 30 秒でコマンド自体が timeout するが、ビルドは続くので `build_status` で完了を待つ。
+`FontVar.unity` は Build Settings に入れていないので、ビルド時にシーンを指定する。`unity command build run` はビルドを予約してすぐ返るので、`build status` が `completed` になるまで待つ。
 
 ```bash
-unity command build --project-path <sandbox の絶対パス> --target StandaloneWindows64 --outputPath <sandbox の絶対パス>/Build/FontVar/FontVar.exe --scenes '["Assets/Hone/Sandbox/Experiments/FontVar/FontVar.unity"]' --confirm true
-unity command build_status --project-path <sandbox の絶対パス>
+unity command build run --project-path <sandbox の絶対パス> --target StandaloneWindows64 --output-path <sandbox の絶対パス>/Build/FontVar/FontVar.exe --scenes '["Assets/Hone/Sandbox/Experiments/FontVar/FontVar.unity"]' --confirm true
+unity command build status --project-path <sandbox の絶対パス>
 <sandbox の絶対パス>/Build/FontVar/FontVar.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -fontvar-shot <png の絶対パス> -logFile <ログの絶対パス>
 ```
 
@@ -296,7 +295,7 @@ unity command build_status --project-path <sandbox の絶対パス>
 Probe は `Resources.Load` で取った複製との同一性で区別する）。Player の検証はこの状態が前提なので、シーンや theme を変えたらビルド前に次で確かめる（`deps.cs` は任意の場所に置く）。
 
 ```csharp
-// deps.cs。unity command eval_file --file <deps.cs の絶対パス> --project-path <sandbox の絶対パス>
+// deps.cs。unity command script eval --file <deps.cs の絶対パス> --project-path <sandbox の絶対パス>
 var font = "Assets/Hone/Sandbox/Fonts/RobotoMono.asset";
 var referrers = new System.Collections.Generic.List<string>();
 foreach (var dep in UnityEditor.AssetDatabase.GetDependencies("Assets/Hone/Sandbox/Experiments/TokensExp/TokensExp.unity", true))
@@ -306,8 +305,8 @@ return string.Join(",", referrers); // Assets/Hone/HoneTheme.tss だけが返れ
 ```
 
 ```bash
-unity command build --project-path <sandbox の絶対パス> --target StandaloneWindows64 --outputPath <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe --scenes '["Assets/Hone/Sandbox/Experiments/TokensExp/TokensExp.unity"]' --confirm true
-unity command build_status --project-path <sandbox の絶対パス>
+unity command build run --project-path <sandbox の絶対パス> --target StandaloneWindows64 --output-path <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe --scenes '["Assets/Hone/Sandbox/Experiments/TokensExp/TokensExp.unity"]' --confirm true
+unity command build status --project-path <sandbox の絶対パス>
 timeout 120 <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -tokensexp-shot <png の絶対パス> -logFile <ログの絶対パス>
 ```
 
@@ -323,7 +322,8 @@ timeout 120 <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe -screen-full
 | （一回限り）`.hone-focusable.hone-focusable:focus`（クラスを 2 回）を `Core.uss` に書く | `--hone-color-ring` の色 `rgb(24,24,27)` と幅 2 が効く |
 | `HoneTheme.tss` の `@import url("Tokens.uss")` `@import url("Core/Runtime/Core.uss")`（`HoneTheme.tss` 起点の相対パス） | 通る（`.hone-text` と `.hone-focusable` が効く） |
 
-6000.7.0b5 では、今の `Core.uss` の `.hone-focusable:focus`（クラス 1 つ + `:focus`）で、Gallery の focus 中の `Hone.Button` の `resolvedStyle` が `--hone-color-ring`（`#A1A1AA`）と幅 2 になり、既定テーマの Button の `:focus` に勝つ（Screen Space と World Space の両方。Editor で測った。Player は確かめていない）。b4 のリリースノートに、theme style sheet の規則を詳細度に関係なく Unity の組み込みスタイルより上に置く変更があり、b5 で作られた `ProjectSettings/UIToolkitProjectSettings.asset` は `m_EnableLegacyThemePriority: 0` になっている。
+6000.7.0b5 では、`Core.uss` の規則を `.hone-focusable:focus`（クラス 1 つ + `:focus`）にしても、Gallery の focus 中の `Hone.Button` の `resolvedStyle` が `--hone-color-ring`（`#A1A1AA`）と幅 2 になり、既定テーマの Button の `:focus` に勝つ（Screen Space と World Space の両方。Editor で測った。Player は確かめていない）。b4 のリリースノートに、theme style sheet の規則を詳細度に関係なく Unity の組み込みスタイルより上に置く変更があり、b5 で作られた `ProjectSettings/UIToolkitProjectSettings.asset` は `m_EnableLegacyThemePriority: 0` になっている。
+ただし `Core.uss` はクラスを 2 回書く。1 回だと `ToggleGroup.uss` の `.hone-toggle-group .hone-button`（`border-color: transparent`）と詳細度が並び、後に読まれるそちらが勝つので、ToggleGroup と Tabs の Button の ring が透明になる（6000.7.0f1、Gallery で測った）。
 
 未確認: 2 枚目の `PanelRenderer`（`nofont`）の Button は `Focus()` してもフォーカスを取れなかった（原因は調べていない）。ring の測定は `hone` の panel だけで行っている。
 
@@ -334,12 +334,12 @@ timeout 120 <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe -screen-full
 `Nav:*` のステップだけは `NavigationMoveEvent` を `SendEvent` で直接送り、入力層を通らない。
 
 ```bash
-unity command build --project-path <sandbox の絶対パス> --target StandaloneWindows64 --outputPath <sandbox の絶対パス>/Build/FocusTrap/FocusTrap.exe --scenes '["Assets/Hone/Sandbox/Experiments/FocusTrap/FocusTrap.unity"]' --confirm true
-unity command build_status --project-path <sandbox の絶対パス>
+unity command build run --project-path <sandbox の絶対パス> --target StandaloneWindows64 --output-path <sandbox の絶対パス>/Build/FocusTrap/FocusTrap.exe --scenes '["Assets/Hone/Sandbox/Experiments/FocusTrap/FocusTrap.unity"]' --confirm true
+unity command build status --project-path <sandbox の絶対パス>
 <sandbox の絶対パス>/Build/FocusTrap/FocusTrap.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile <ログの絶対パス>
 ```
 
-EventSystem あり側は、シーンのパス、`--outputPath`、exe 名の 3 箇所を `FocusTrapEventSystem` に読み替え、ログも別のパスにする。
+EventSystem あり側は、シーンのパス、`--output-path`、exe 名の 3 箇所を `FocusTrapEventSystem` に読み替え、ログも別のパスにする。
 終了コードを見るときは bash から起動するか、PowerShell なら `Start-Process -Wait -PassThru` で待つ（GUI の exe は既定で待たない）。
 
 Probe は trap の成否を判定しない。測定の前提（開始フォーカス、外へ出る対照ステップで入力と描画検出が届いたか、シーンと EventSystem の有無の一致、Error / Exception のログ）が崩れたときだけ `[FocusTrapProbe] FAIL` を出し、終了コード 1 で終了する。
@@ -372,8 +372,8 @@ frame は押した frame を +0 と数える。D-pad と Tab は入力が次の 
 フラグを付けないとスクリーンショットは保存されず、自動で終了もしない。
 
 ```bash
-unity command build --project-path <sandbox の絶対パス> --target StandaloneWindows64 --outputPath <sandbox の絶対パス>/Build/ThemeExp/ThemeExp.exe --scenes '["Assets/Hone/Sandbox/Experiments/ThemeExp/ThemeExp.unity"]' --confirm true
-unity command build_status --project-path <sandbox の絶対パス>
+unity command build run --project-path <sandbox の絶対パス> --target StandaloneWindows64 --output-path <sandbox の絶対パス>/Build/ThemeExp/ThemeExp.exe --scenes '["Assets/Hone/Sandbox/Experiments/ThemeExp/ThemeExp.unity"]' --confirm true
+unity command build status --project-path <sandbox の絶対パス>
 timeout 120 <sandbox の絶対パス>/Build/ThemeExp/ThemeExp.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -themeexp-out <dir の絶対パス> -logFile <ログの絶対パス>
 ```
 
@@ -416,8 +416,8 @@ timeout 120 <sandbox の絶対パス>/Build/ThemeExp/ThemeExp.exe -screen-fullsc
 | `cross-focus` | 両 panel | 1 枚目の Button に `Focus()` してから、2 枚目の Dialog を `Open()` → `Close()` | 判定しない（前提の、1 枚目の Button がフォーカスを得たことだけ判定）。Open 前 / Open 後 / Close 後の両 panel の `focusedElement` を記録する |
 
 ```bash
-unity command build --project-path <sandbox の絶対パス> --target StandaloneWindows64 --outputPath <sandbox の絶対パス>/Build/WorldSpace/WorldSpace.exe --scenes '["Assets/Hone/Sandbox/Experiments/WorldSpace/WorldSpace.unity"]' --confirm true
-unity command build_status --project-path <sandbox の絶対パス>
+unity command build run --project-path <sandbox の絶対パス> --target StandaloneWindows64 --output-path <sandbox の絶対パス>/Build/WorldSpace/WorldSpace.exe --scenes '["Assets/Hone/Sandbox/Experiments/WorldSpace/WorldSpace.unity"]' --confirm true
+unity command build status --project-path <sandbox の絶対パス>
 timeout 120 <sandbox の絶対パス>/Build/WorldSpace/WorldSpace.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile <ログの絶対パス>
 ```
 
@@ -461,10 +461,10 @@ World Space の panel は、カメラから 9.353 の距離に置いてある。
 1080 × 0.01 / (2 × tan(FOV / 2)) から出した。FOV、描画解像度、pixels per unit のどれかを変えたら距離も出し直す。
 
 ```bash
-unity command open_scene --path Assets/Hone/Sandbox/Experiments/RoomExp/RoomExp.unity --project-path <sandbox の絶対パス>
-unity command editor_play --project-path <sandbox の絶対パス>
-unity command console --project-path <sandbox の絶対パス>
-unity command editor_stop --project-path <sandbox の絶対パス>
+unity command scene open --path Assets/Hone/Sandbox/Experiments/RoomExp/RoomExp.unity --project-path <sandbox の絶対パス>
+unity command editor.playmode start --project-path <sandbox の絶対パス>
+unity command console get --project-path <sandbox の絶対パス>
+unity command editor.playmode stop --project-path <sandbox の絶対パス>
 ```
 
 ログの `[RoomExpProbe]` 行を読む。`RESULT item=<項目> ok=<true|false> …` が 19 行と、最後に `DONE results=19 expected=19 mismatches=<件数> failures=<件数>` が出る。
@@ -473,9 +473,9 @@ unity command editor_stop --project-path <sandbox の絶対パス>
 `DONE` の時点で `RESULT` が出ていない項目も `FAIL` にする。`DONE` は、途中で例外が出て止まっても 60 秒の時点で出る。
 (c) は判定しない。`HEADER` 行に各 Label の FontAsset の設定を出すので、スクリーンショットを人が見る。
 
-(c) を撮るときは、先に Game view の描画解像度を 1920×1080 に固定する（`unity command eval_file` で `UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1920, 1080, "RoomExp 1920x1080");`。
-6000.7.0b2 では、この呼び出しで解像度の項目が追加され、Game view がその解像度で描画するようになった）。理由は「既知の事項」の `capture_game_view` の項目。
-撮影は `capture_game_view --source screen --width 1920 --height 1080`（Gallery の撮影手順と同じ。World Space の panel も写る）。撮った後は Dynamic の FontAsset のデータを消す（「既知の事項」）。
+(c) を撮るときは、先に Game view の描画解像度を 1920×1080 に固定する（`unity command script eval` で `UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1920, 1080, "RoomExp 1920x1080");`。
+6000.7.0b2 では、この呼び出しで解像度の項目が追加され、Game view がその解像度で描画するようになった）。理由は「既知の事項」の `capture game_view` の項目。
+撮影は `capture game_view --width 1920 --height 1080`（Gallery の撮影手順と同じ。World Space の panel も写る）。撮った後は Dynamic の FontAsset のデータを消す（「既知の事項」）。
 
 表の値の出どころは 3 つある。「Probe」と書いたものは `RESULT` 行の値で、Play Mode に入れば毎回出る。それ以外は、検証のときに一度だけ手で測ったもので、リポジトリから自動では再現しない。
 
@@ -492,7 +492,7 @@ unity command editor_stop --project-path <sandbox の絶対パス>
 |---|---|---|---|
 | (a) | ▶ のカーソルを `:focus` の `background-image` で描けるか | 通る（Probe）。`.room-exp .hone-button:focus`（クラス 2 つ + `:focus`）に `background-image: url("RoomExpCursor.png")`、`background-position-x: left 6px`、`background-position-y: center`、`background-repeat: no-repeat`、`background-size: 8px 8px` を書くと、`resolvedStyle.backgroundImage` がフォーカス前の none から `RoomExpCursor` になる。<br>`layout.width` はフォーカス前後とも 76 で変わらない（親に引き伸ばされない配置で測った）。ただしこれは `padding-left` と `border-width` を状態によらず同じ値にした `.room-exp .hone-button` の規則だけでなく、(d) の `:focus` の規則が Core.uss の ring（`border-width` を変える）を抑えているから。`.room-exp .hone-button` の `border-width: 0` だけでは、フォーカスで ring の幅が付き、幅が変わる。<br>確かめていないこと: クラス 1 つ + `:focus` の規則で書いた場合、既定テーマの Button の `:focus` が触るプロパティ（枠の色）と同じプロパティを書いた場合 | カーソルは `:focus` の `background-image` で描く。`padding-left` は状態によらず同じ値を置き、`border-width` は (d) の形の `:focus` の規則でも固定する（ring とカーソルを両方出すと、ring の分だけ幅が変わる） |
 | (b) | ループするアニメーションの手段 | `@keyframes` は受け付けない（手で import して確認）。規則ごと警告なしで捨てられる。`animation-name: <名前>` は `warning: Expected ([ <resource> \| <url> \| none ]#) but found '<名前>'` になる。6000.7 の `animation-name` は、`UIAnimationClip` のアセット（中身は `AnimationClip`）を `url()` で指す形。<br>`UIAnimationClip`（`RoomExpBlink.asset`。opacity の curve、0.5 秒、ループ）を `animation-name: url("RoomExpBlink.asset")` と `animation-iteration-count: infinite` で指すと、Screen Space と World Space の両方で opacity が 0〜1 で動く（Probe）。panel から外して戻すと再開する。ただし作成は UI Toolkit の Animation の Editor が前提で（今回は上のとおり Editor の内部の型を reflection で呼んで作った）、curve の binding 名（要素自身は `Opacity`。子要素は `GetAllAnimatableProperties` が `#<name>/Opacity` を返した）は文書化されていない。<br>`schedule.Execute(...).Every(250)` で `is-dim` クラスを付け外しし、USS の `transition` で動かす形は、両方の panel で動く（Probe）。panel から外している 1 秒の間は tick が 0 回で、戻すと再開する。<br>`experimental.animation`（250ms の 1→0 と 0→1 を `OnCompleted` でつなぐ）も同じく、両方の panel で動き、外すと止まり、戻すと再開する（Probe）。1.5 秒の測定で callback の回数と frame 数が同じ（334 回、334 frame）で、毎 frame 呼ばれていた | `schedule.Execute(...).Every(ms)` でクラスを付け外しし、`transition` で動かす。公開 API だけで済み、何をどう動かすかは状態クラスと `transition` として USS に残るので、利用者が書き換えられる（部品は状態クラスを出すだけで演出を持たない、というモデルルームの方針に合う）。`experimental.animation` は動かす値を C# に書くことになる。USS の `animation-name` は、`UIAnimationClip` の作り方と binding 名が文書化されたら比べ直す |
-| (c) | ピクセルフォントが Screen Space と World Space でにじまずに描けるか | DotGothic16 で、描画方式ごとに `font-size` 16px と 32px を並べ、ドットの縁の中間調の画素の割合（上の手で測った値。小さいほどにじまない）を測った。Screen Space（ConstantPixelSize、scale 1）と、上の 1:1 の配置の World Space で同じ値だった。<br>SDFAA、sampling 90（Hone > Sync と同じ値）: 16px で 0.85、32px で 0.46。縁がにじむ。<br>SDFAA_HINTED、sampling 16: 16px で 0.99、32px で 0.92。SDFAA、sampling 90 よりにじむ。<br>RASTER_HINTED、sampling 16、atlas の Filter Mode Point を Advanced Text Generator で描く: 字形が壊れる（字の上に別の字の断片が重なる。atlas を Bilinear にしても同じ）。<br>同じ FontAsset を `-unity-text-generator: standard` で描く: 16px も 32px も 0.00。ドットがそのまま出る。<br>atlas の Point は、Dynamic のデータを消して atlas が作り直された後も残った（`HEADER` 行）。<br>追加の比較（6000.7.0b2 と 6000.7.0b4 で同じ値。b4 は sandbox を一時的に上げて測った）: TTF を `-unity-font-definition` で直に指して Advanced Text Generator で描くと、28px で 0.58、32px で 0.49。SDFAA、sampling 90 と同じにじみ方で、16 の整数倍でもにじむ。<br>28px で直接ラスタライズする `DotGothic16-28.asset`（RASTER_HINTED、sampling 28）と、`RoomExp/Fonts/DotGothic16-Color28Point.asset`（COLOR_HINTED、sampling 28、atlas Point）も、Advanced Text Generator では sampling 16 と同じく字形が壊れる（字の大きさと位置は合っていて、隣の字の断片が混ざる）。`DotGothic16-28.asset` を Standard の生成器で描くと 0.00。<br>6000.7.0b2〜b4 のリリースノートの Known Issues と Issue Tracker に、この症状の項目は見つからなかったので、Unity に報告した（IN-157204）。<br>6000.7.0b5 でも直っていない。上の手順で撮り直すと、Advanced Text Generator で描いた `DotGothic16-Raster16Point`（16px）、`DotGothic16-28`、`DotGothic16-Color28Point` の 3 行は、Screen Space と World Space の両方で b4 と同じく隣の字の断片が混ざる。Standard の生成器の 3 行はドットがそのまま出る（目視。b5 では中間調の割合を測っていない） |  DotGothic16.asset は RASTER_HINTED、sampling 16（DotGothic16 のドットの格子）、padding 1、atlas の Filter Mode は Point、multi atlas は無効。使う範囲に `-unity-text-generator: standard` を置き、`font-size` は 16 の整数倍にする。Standard の生成器では `Glyph.textRange` と `parsedText` が使えない（(e)）。<br>確かめていないこと: Screen Space の scale mode が ScaleWithScreenSize や ConstantPhysicalSize のときと、DPI などで panel の 1px が画面の整数 px にならないとき、World Space の panel を拡大・縮小・傾けたとき、Standard の生成器で ar や th を描いたときのシェーピング、atlas（1024×1024）に入りきらない数の glyph を使ったとき（multi atlas が無効なので） |
+| (c) | ピクセルフォントが Screen Space と World Space でにじまずに描けるか | DotGothic16 で、描画方式ごとに `font-size` 16px と 32px を並べ、ドットの縁の中間調の画素の割合（上の手で測った値。小さいほどにじまない）を測った。Screen Space（ConstantPixelSize、scale 1）と、上の 1:1 の配置の World Space で同じ値だった。<br>SDFAA、sampling 90（Hone > Sync と同じ値）: 16px で 0.85、32px で 0.46。縁がにじむ。<br>SDFAA_HINTED、sampling 16: 16px で 0.99、32px で 0.92。SDFAA、sampling 90 よりにじむ。<br>RASTER_HINTED、sampling 16、atlas の Filter Mode Point を Advanced Text Generator で描く: 字形が壊れる（字の上に別の字の断片が重なる。atlas を Bilinear にしても同じ）。<br>同じ FontAsset を `-unity-text-generator: standard` で描く: 16px も 32px も 0.00。ドットがそのまま出る。<br>atlas の Point は、Dynamic のデータを消して atlas が作り直された後も残った（`HEADER` 行）。<br>追加の比較（6000.7.0b2 と 6000.7.0b4 で同じ値。b4 は sandbox を一時的に上げて測った）: TTF を `-unity-font-definition` で直に指して Advanced Text Generator で描くと、28px で 0.58、32px で 0.49。SDFAA、sampling 90 と同じにじみ方で、16 の整数倍でもにじむ。<br>28px で直接ラスタライズする `DotGothic16-28.asset`（RASTER_HINTED、sampling 28）と、`RoomExp/Fonts/DotGothic16-Color28Point.asset`（COLOR_HINTED、sampling 28、atlas Point）も、Advanced Text Generator では sampling 16 と同じく字形が壊れる（字の大きさと位置は合っていて、隣の字の断片が混ざる）。`DotGothic16-28.asset` を Standard の生成器で描くと 0.00。<br>6000.7.0b2〜b4 のリリースノートの Known Issues と Issue Tracker に、この症状の項目は見つからなかったので、Unity に報告した（IN-157204）。<br>6000.7.0b5 でも直っていない。上の手順で撮り直すと、Advanced Text Generator で描いた `DotGothic16-Raster16Point`（16px）、`DotGothic16-28`、`DotGothic16-Color28Point` の 3 行は、Screen Space と World Space の両方で b4 と同じく隣の字の断片が混ざる。Standard の生成器の 3 行はドットがそのまま出る（目視。b5 では中間調の割合を測っていない）。<br>6000.7.0f1 では直っている。同じ手順で撮ると、Advanced Text Generator で描いたこの 3 行も、Screen Space と World Space の両方で字形が崩れず、Standard の生成器の行と同じにドットがそのまま出る（目視。中間調の割合は測っていない） |  DotGothic16.asset は RASTER_HINTED、sampling 16（DotGothic16 のドットの格子）、padding 1、atlas の Filter Mode は Point、multi atlas は無効。使う範囲に `-unity-text-generator: standard` を置き、`font-size` は 16 の整数倍にする。Standard の生成器では `Glyph.textRange` と `parsedText` が使えない（(e)）。<br>確かめていないこと: Screen Space の scale mode が ScaleWithScreenSize や ConstantPhysicalSize のときと、DPI などで panel の 1px が画面の整数 px にならないとき、World Space の panel を拡大・縮小・傾けたとき、Standard の生成器で ar や th を描いたときのシェーピング、atlas（1024×1024）に入りきらない数の glyph を使ったとき（multi atlas が無効なので） |
 | (d) | 親クラスで範囲を絞った `--hone-font-body` の上書きと、範囲を絞った規則の勝ち負け | 通る（Probe）。`.room-exp { --hone-font-body: url("project://…DotGothic16.asset…"); }` で、`.room-exp` の中の `.hone-text` は DotGothic16、外は `:root` の RobotoMono になる。同じ規則に書いた `-unity-text-generator: standard` も中の Label に継承される（中は Standard、外は Advanced）。<br>`.room-exp .hone-focusable.hone-focusable:focus { border-width: 0 }`（クラス 4 つ分の詳細度）は Core.uss の ring に勝つ（フォーカス後の `borderTopWidth` が 0）。対照の、`.room-exp` の外で同じく `border-width: 0` を置いた Button は、フォーカスで ring の 2 になる（Probe。対照が 2 にならなければ Probe は FAIL にする）。この形が勝つのに必要な最小の形かどうかは確かめていない。<br>この USS は theme（`RoomExp.tss`）から @import して読み込めた | ルームの範囲は `.room-<genre>` の 1 クラスで絞り、フォントは `--hone-font-body` の上書き、focus ring の上書きは `.room-<genre> .hone-focusable.hone-focusable:focus` の形で書く。ルームの USS は theme から @import する |
 | (e) | 文字送りで、行の折り返しと高さが動かない方式 | 候補 1（表示済みの部分はそのまま、未表示の部分を `<alpha=#00>` で透明にする）で通る（Probe）。Gallery の `TestStrings.json` の長文を幅 180px、16px の Label に入れ、表示した文字数 0 / 半分 / 全部（ar はつながる文字の境界で切ったものも足して 4 つ）で比べた。2 つの条件で測った。<br>**Advanced Text Generator、フォント指定なし**（Unity の既定フォントと PanelTextSettings の fallback。`.room-exp` の外）: `layout.height` は ja 73、en 45、ar 45、th 45 で、言語ごとにすべて同じ。各行の先頭の文字も同じ。未表示の文字の glyph だけが頂点の alpha 0 で、`parsedText` は本文と同じ。glyph の行と位置は `TextElement.PostProcessTextVertices` の `Glyph.line` と `Glyph.textRange` で取れ、`textRange` は `text` ではなく `parsedText`（タグを除いた文字列）の位置を指す。<br>**Standard の生成器、DotGothic16**（`.room-exp` の中。(c)/(d) の推奨の条件。ja と en だけ）: `layout.height` は ja 78、en 55 で、それぞれ同じ。`Glyph.textRange` と `parsedText` は `NotImplementedException`（Advanced の生成器でしか実装されていない）になるので、行の折り返しは行ごとの glyph の数（ja 11 / 11 / 5、en 18 / 16）で比べ、同じだった。alpha は glyph の並び順で、表示済みの glyph が先頭に連続し、その後ろがすべて 0 だった。Standard では空白が glyph にならない（en の glyph は 34。Advanced は 39）。<br>ar の途中まで表示した字形は、全部表示したときと同じ（手で測った値）。半分の位置はこの文字列ではちょうどアレフ（左につながらない文字）の直後で、見えている範囲の画素が全部表示と完全に一致した。左につながる文字の間で切っても、見えている側の文字はつながる形のまま描かれ、違いは境界の 5px だけだった（シェーピングは未表示の部分を含む文字列全体で行われている）。th も半分の表示の 1 行目が全部表示と画素単位で一致した。<br>本文の `<` は `<noparse>` で囲めばタグとして解釈されない（`HP<10 <b>bold</b>` の `parsedText` が本文と同じ）。ただし本文に `</noparse>` そのものがあると、大文字小文字を問わず（`</NOPARSE>` でも）そこで閉じて以降のタグが解釈される（`a</noparse><b>b</b>` が `ab` になる）。本文の `</noparse>` を大文字小文字を問わずに探し、`<` + `</noparse>` + 元の文字列の 2 文字目以降 + `<noparse>` に置き換えると、文字のまま出る（Advanced で確認）。<br>`StringInfo` の text element の数（Mono 6.13）: 分解形の「が」、e + 結合アクセント、サロゲートペアの絵文字、タイ語の声調記号付きの文字、アラビア語のファトハ付きの文字は 1。ZWJ でつないだ家族の絵文字は 5、国旗（regional indicator 2 つ）は 2、タイ語の SARA AM（ำ）付きの文字は 2 になる | 候補 1 で組む。表示済みと未表示の部分をそれぞれ `<noparse>` で囲み、本文の `</noparse>` は上の形に置き換え、その間に `<alpha=#00>` を置く。1 文字は `StringInfo` の text element 単位で数える。ZWJ の絵文字と国旗は途中の状態が見え、タイ語の SARA AM は 2 回に分けて表示されるが、Gallery の長文（ja、en、ar、th）では字形は崩れない。<br>Standard の生成器で使う部品は、`Glyph.textRange` と `parsedText` に頼らない（例外になる）。<br>確かめていないこと: Standard の生成器での `</noparse>` のエスケープ、Standard の生成器での ar と th |
 
@@ -504,14 +504,18 @@ unity command editor_stop --project-path <sandbox の絶対パス>
   回避策は、Pipeline のポートを空いている番号に固定すること。`Window/Pipeline/Settings` で作られる `Assets/Settings/Pipeline/EditorPipelineManager.asset` の `m_Port` に番号を入れて Editor を開き直すと、そのポートで応答する。
   このアセットは手元の設定なので `.gitignore` に入れてある。
   このアセットを新規に置いた最初の Editor の起動では読まれない（アセットのインポートが Pipeline の起動より後になる）。もう一度開き直す。
+  `com.unity.pipeline` 1.0.1 ではこのアセットは読まれない（`m_Port: 7860` を置いたまま 2 回起動して、どちらも 7800 で応答した。6000.7.0f1）。
+  設定は `UserSettings/Packages/com.unity.pipeline/EditorPipelineConfig.json` に移っている（パッケージのコードで確認。この JSON でポートを固定できるかは試していない）。
+- OS フォントの fallback に任せている文字（Gallery の日本語など）が、Editor の起動によっては空白になる（6000.7.0f1。4 回の起動のうち 1 回で、その Editor では Play をやり直しても空白のままだった。エラーのログは出ない）。
+  Editor を開き直すと出た。原因は特定していない。撮った画像に日本語が写っているかを必ず見る。
 - `LegacyRuntime.ttf`（Unity 組み込み）からは `FontAsset` を作れない。`FontAsset.CreateFontAsset(font, ...)` が `null` を返し
   `Unable to load font face for [LegacyRuntime]. Make sure "Include Font Data" is enabled in the Font Import Settings.` の警告が出る（6000.7.0b2）。
   検証用の `FontAsset` は `Fonts/` の TTF から作る。
 - Editor の Play Mode で描いた文字の glyph と atlas は、Dynamic の FontAsset のアセットに書き込まれて残る（atlas 1 枚で 1 つが MB 単位になる）。
   Gallery や Experiments を Play Mode で回した後は、`Sandbox/Fonts/*.asset` と `Experiments/RoomExp/Fonts/*.asset` に差分が出る。
-  コミットの前に、Play Mode を抜けてから、差分の出た各 FontAsset の `ClearFontAssetData(true)`（公開 API）を `unity command eval_file` で呼んで消す（Inspector の Clear Dynamic Data と同じ目的）。
+  コミットの前に、Play Mode を抜けてから、差分の出た各 FontAsset の `ClearFontAssetData(true)`（公開 API）を `unity command script eval` で呼んで消す（Inspector の Clear Dynamic Data と同じ目的）。
   消すと atlas は 1×1 に戻るが、atlas の Filter Mode は残り、次に描いたときに作り直される（6000.7.0b2）。
-- `capture_game_view` の `--width` `--height` は、Game view が描画した画像を拡大・縮小するだけで、その解像度で描画し直すわけではない（6000.7.0b2）。
+- `capture game_view` の `--width` `--height` は、Game view が描画した画像を拡大・縮小するだけで、その解像度で描画し直すわけではない（6000.7.0b2）。
   Game view の描画解像度がウィンドウの大きさのままだと、文字のにじみや 1px の線を判定できない画像になる。画素を見る撮影では、先に `UnityEditor.PlayModeWindow.SetCustomRenderingResolution(<幅>, <高さ>, <名前>)` で描画解像度を撮影の大きさに合わせる。
 - SVG は、パッケージを足さなくても Unity 内蔵の SVG importer（`UnityEditor.VectorGraphicsModule` の `SVGImporter`）で import される。既定は UI Toolkit の Vector Image（.meta の `svgType: 3`）。
   ただし Vector Image を `Hone.Button` の `background-image` にすると、そのボタンの文字が描かれなかった（`:focus` のときだけ付けた場合。画像は出る。6000.7.0b2、Screen Space。World Space は未確認）。

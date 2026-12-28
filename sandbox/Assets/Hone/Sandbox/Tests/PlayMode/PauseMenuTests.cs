@@ -327,7 +327,7 @@ namespace Hone.Sandbox.Tests
         }
 
         // block の USS が theme を通して当たっている（@import の抜けやセレクタの打ち間違いを捕まえる）。
-        // pause は block の全面を覆い、項目は縦に並んで Button が項目の幅いっぱいに広がり、各 Button の下に余白が入る（余白は PauseMenu.uss の規則。無ければ隣り合う Button が接する）。
+        // pause は block の全面を覆い、項目は縦に並んで Button が項目の幅いっぱいに広がり、Button の間に余白が入る（余白は PauseMenu.uss の gap。無ければ隣り合う Button が接する）。
         // 見た目そのものはスクリーンショットで確かめる
         [UnityTest]
         public IEnumerator Gallery_UssAppliesItemsStackAndStretch()
@@ -345,9 +345,7 @@ namespace Hone.Sandbox.Tests
             Assert.Greater(items.worldBound.width, 0f);
             foreach (var button in buttons)
                 Assert.AreEqual(items.worldBound.width, button.worldBound.width, 1f, $"{button.name} does not fill the items");
-            Assert.AreEqual(0f, buttons[0].resolvedStyle.marginTop, "the first button must not have a top margin");
-            foreach (var button in buttons)
-                Assert.Greater(button.resolvedStyle.marginBottom, 0f, $"{button.name} has no margin below it");
+            Assert.Greater(items.resolvedStyle.rowGap, 0f, "the items have no gap");
             Assert.Less(buttons[0].worldBound.yMax, buttons[1].worldBound.yMin);
             Assert.Less(buttons[1].worldBound.yMax, buttons[2].worldBound.yMin);
         }
