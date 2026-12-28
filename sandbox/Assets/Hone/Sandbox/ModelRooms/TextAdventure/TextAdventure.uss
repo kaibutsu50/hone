@@ -130,11 +130,8 @@
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: flex-start;
+    gap: 0;
     margin-top: 8px;
-}
-
-.room-text-adventure .hone-dialog__footer > * {
-    margin-left: 0;
 }
 
 /* 選択肢は地も枠も無い白い文字。左の 30px に ☞ を置く */

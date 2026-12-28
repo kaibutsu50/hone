@@ -72,7 +72,7 @@ Dialog は親（`hone-pause-menu`）の全面を覆う（`position: absolute`）
 | クラス | 付く要素 |
 |---|---|
 | `hone-pause-menu` | block の root。親の残りを埋める |
-| `hone-pause-menu__items` | `pause` の中の Button を縦に並べる要素。Button は幅いっぱいに広がり、各 Button の下に余白が入る（最後の Button の下にも入る） |
+| `hone-pause-menu__items` | `pause` の中の Button を縦に並べる要素。Button は幅いっぱいに広がり、Button の間に `gap` で余白が入る |
 
 タイトル・本文・確認のボタンの行は Dialog の `hone-dialog__title` `hone-dialog__description` `hone-dialog__footer` がそのまま当たる。
 

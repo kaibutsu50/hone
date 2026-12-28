@@ -112,11 +112,8 @@
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: flex-start;
+    gap: 0;
     margin-top: 0;
-}
-
-.room-classic-jrpg .hone-dialog__footer > * {
-    margin-left: 0;
 }
 
 /* Button は枠も塗りも無い白文字。文字は窓の外側の端から 23px（参考と見比べて、字 1.5 個分強）空け、その左の余白に ▶ を置く。

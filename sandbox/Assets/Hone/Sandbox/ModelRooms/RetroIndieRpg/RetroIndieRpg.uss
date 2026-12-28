@@ -102,13 +102,9 @@
     flex-direction: row;
     flex-wrap: nowrap;
     justify-content: flex-start;
+    gap: 51px;
     margin-top: 14px;
     padding-left: 14px;
-}
-
-.room-retro-indie-rpg .hone-dialog__footer > * {
-    margin-left: 0;
-    margin-right: 51px;
 }
 
 /* Button は地も枠も無い白い文字。高さ 20px（行の高さ 14px が収まる）。左の 18px にハート（16px + 文字との間 2px）を置く余白を、状態によらず取る */
