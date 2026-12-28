@@ -322,7 +322,8 @@ timeout 120 <sandbox の絶対パス>/Build/TokensExp/TokensExp.exe -screen-full
 | （一回限り）`.hone-focusable.hone-focusable:focus`（クラスを 2 回）を `Core.uss` に書く | `--hone-color-ring` の色 `rgb(24,24,27)` と幅 2 が効く |
 | `HoneTheme.tss` の `@import url("Tokens.uss")` `@import url("Core/Runtime/Core.uss")`（`HoneTheme.tss` 起点の相対パス） | 通る（`.hone-text` と `.hone-focusable` が効く） |
 
-6000.7.0b5 では、今の `Core.uss` の `.hone-focusable:focus`（クラス 1 つ + `:focus`）で、Gallery の focus 中の `Hone.Button` の `resolvedStyle` が `--hone-color-ring`（`#A1A1AA`）と幅 2 になり、既定テーマの Button の `:focus` に勝つ（Screen Space と World Space の両方。Editor で測った。Player は確かめていない）。b4 のリリースノートに、theme style sheet の規則を詳細度に関係なく Unity の組み込みスタイルより上に置く変更があり、b5 で作られた `ProjectSettings/UIToolkitProjectSettings.asset` は `m_EnableLegacyThemePriority: 0` になっている。
+6000.7.0b5 では、`Core.uss` の規則を `.hone-focusable:focus`（クラス 1 つ + `:focus`）にしても、Gallery の focus 中の `Hone.Button` の `resolvedStyle` が `--hone-color-ring`（`#A1A1AA`）と幅 2 になり、既定テーマの Button の `:focus` に勝つ（Screen Space と World Space の両方。Editor で測った。Player は確かめていない）。b4 のリリースノートに、theme style sheet の規則を詳細度に関係なく Unity の組み込みスタイルより上に置く変更があり、b5 で作られた `ProjectSettings/UIToolkitProjectSettings.asset` は `m_EnableLegacyThemePriority: 0` になっている。
+ただし `Core.uss` はクラスを 2 回書く。1 回だと `ToggleGroup.uss` の `.hone-toggle-group .hone-button`（`border-color: transparent`）と詳細度が並び、後に読まれるそちらが勝つので、ToggleGroup と Tabs の Button の ring が透明になる（6000.7.0f1、Gallery で測った）。
 
 未確認: 2 枚目の `PanelRenderer`（`nofont`）の Button は `Focus()` してもフォーカスを取れなかった（原因は調べていない）。ring の測定は `hone` の panel だけで行っている。
 
