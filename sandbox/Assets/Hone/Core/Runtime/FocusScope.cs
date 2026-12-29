@@ -17,7 +17,7 @@ namespace Hone.Core
     [UxmlElement]
     public partial class FocusScope : VisualElement
     {
-        // 2D 移動で「その方向にある」とみなすのに必要な、中心のずれ（worldBound の座標）
+        // 2D 移動で「その方向にある」とみなすのに必要な、中心のずれ（scope の local 座標）
         const float DirectionEpsilon = 1f;
 
         // true のとき、NavigationMoveEvent（方向入力と Tab）による移動を scope の子孫の中に留める。
@@ -124,10 +124,11 @@ namespace Hone.Core
             return FindInDirection(index >= 0 ? current : target, candidates, direction);
         }
 
-        // 進行方向と直交する軸で worldBound が重なり、中心が進行方向へずれている候補のうち、中心間の距離が最も近いもの。既定ナビの近似
-        static VisualElement FindInDirection(VisualElement from, List<VisualElement> candidates, NavigationMoveEvent.Direction direction)
+        // 進行方向と直交する軸で矩形が重なり、中心が進行方向へずれている候補のうち、中心間の距離が最も近いもの。既定ナビの近似。
+        // 矩形は worldBound を scope の local 座標に直して比べる。World Space の panel の worldBound は y が上向きで（Unity 6000.7.0f1 で実測）、単位も px ではないため
+        VisualElement FindInDirection(VisualElement from, List<VisualElement> candidates, NavigationMoveEvent.Direction direction)
         {
-            var fromBound = from.worldBound;
+            var fromBound = this.WorldToLocal(from.worldBound);
             var fromCenter = fromBound.center;
             var vertical = direction == NavigationMoveEvent.Direction.Up || direction == NavigationMoveEvent.Direction.Down;
             VisualElement best = null;
@@ -136,7 +137,7 @@ namespace Hone.Core
             {
                 if (candidate == from)
                     continue;
-                var bound = candidate.worldBound;
+                var bound = this.WorldToLocal(candidate.worldBound);
                 var center = bound.center;
                 var ahead = direction switch
                 {
